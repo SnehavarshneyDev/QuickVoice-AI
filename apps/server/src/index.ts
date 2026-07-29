@@ -1,3 +1,4 @@
+import { Langfuse } from "langfuse";
 import "dotenv/config";
 import { createServer } from "node:http";
 import path from "node:path";
@@ -27,6 +28,11 @@ import { swaggerSpec } from "./config/swagger.js";
 import { LiveTranscriptGateway } from "./realtime/live-transcript.gateway.js";
 
 const app = express();
+const langfuse = new Langfuse({
+  secretKey: process.env.LANGFUSE_SECRET_KEY || "demo-secret",
+  publicKey: process.env.LANGFUSE_PUBLIC_KEY || "demo-public",
+  baseUrl: process.env.LANGFUSE_HOST || "https://cloud.langfuse.com",
+});
 
 const port = process.env.PORT || 5000;
 const apiVersion = process.env.API_VERSION || "v1";
@@ -151,26 +157,25 @@ app.get("/", (req, res) => {
   res.send("Hello World");
 });
 
-app.get(`/api/${apiVersion}/health`, (req, res) => {
+app.get(`/api/${apiVersion}/health`, async (_req, res) => {
+  const trace = langfuse.trace({
+    name: "health-check",
+    userId: "local-user",
+  });
+
+  trace.event({
+    name: "health-api-called",
+  });
+
+  await langfuse.flushAsync();
+
+  console.log("Trace sent to Langfuse");
+
   res.json({
     success: true,
     message: "Server running fine",
   });
 });
-
-app.get(`/api/${apiVersion}/ready`, async (_req, res, next) => {
-  try {
-    const readiness = await getReadiness();
-    res.status(readiness.ready ? 200 : 503).json({
-      success: readiness.ready,
-      message: readiness.ready ? "Server ready" : "Server not ready",
-      data: readiness,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
 app.use(
   "/widget/v1",
   express.static(widgetAssetDir, {
