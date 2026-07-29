@@ -41,7 +41,7 @@
     "livekit-server-sdk": "^2.15.1",
     "morgan": "^1.10.1",
     "nodemailer": "^9.0.1",
-    "prisma": "^7.5.0",
+    "prisma": "^7.9.1",
     "socket.io": "^4.8.1",
     "stripe": "^19.1.0",
     "swagger-ui-express": "^5.0.1",
